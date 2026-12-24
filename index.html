@@ -82,7 +82,7 @@
   .icon-btn{width:52px;height:52px;flex:0 0 52px;border-radius:18px;background:#fff;font-size:24px;
     box-shadow:0 5px 0 #ffd6e4;display:grid;place-items:center}
   .icon-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #ffd6e4}
-  .topbar h2{font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;font-size:clamp(22px,5.6vw,34px);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar h2{font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;font-size:clamp(20px,5.4vw,34px);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pill{background:#fff;border-radius:999px;padding:9px 16px;font-weight:900;box-shadow:0 5px 0 #ffd6e4;
     font-size:16px;white-space:nowrap}
   .pill.warn{color:#d90429;animation:heartbeat .7s ease infinite}
@@ -109,9 +109,9 @@
   /* ---------- Game stage ---------- */
   .hud{display:flex;gap:8px;align-items:stretch;margin-bottom:10px;flex-wrap:wrap}
   .hud .pill{flex:1;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px}
-  .timer-track{height:14px;background:#fff;border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 5px rgba(64,38,58,.15);margin-bottom:12px}
-  .timer-fill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,var(--mint),var(--sun),var(--pink));
-    transition:width 1s linear}
+  .chance-track{height:14px;background:#fff;border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 5px rgba(64,38,58,.15);margin-bottom:12px}
+  .chance-fill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#d90429,var(--sun),var(--mint));
+    transition:width .45s ease}
   .speech{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .speech .mini{width:58px;flex:0 0 58px;filter:drop-shadow(0 4px 6px rgba(64,38,58,.2))}
   .bubble{background:#fff;border-radius:20px;border-bottom-left-radius:4px;padding:12px 16px;font-weight:900;
@@ -143,9 +143,11 @@
   .spot .giggle{position:absolute;top:-26px;left:50%;transform:translateX(-50%) scale(0);background:#fff;color:var(--pink-dark);
     font-weight:900;font-size:13px;padding:3px 10px;border-radius:999px;box-shadow:0 4px 10px rgba(64,38,58,.2);
     transition:transform .2s;white-space:nowrap;z-index:3}
-  .spot.giggling .giggle{transform:translateX(-50%) scale(1)}
-  .spot.eliminated{opacity:.4;pointer-events:none}
-  .spot.eliminated .obj{filter:grayscale(1)}
+  .spot.giggling .giggle,.spot.hinted .giggle{transform:translateX(-50%) scale(1)}
+  .spot.hinted{z-index:2}
+  .spot.hinted .obj{box-shadow:0 0 0 4px var(--pink),0 7px 0 rgba(64,38,58,.16),0 14px 22px rgba(64,38,58,.16);
+    animation:hintPulse 1.1s ease-in-out infinite}
+  @keyframes hintPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06) rotate(-1.5deg)}}
   .overlay{position:absolute;inset:0;display:none;place-items:center;background:rgba(64,38,58,.45);
     backdrop-filter:blur(2px);z-index:6;padding:18px}
   .overlay.show{display:grid}
@@ -209,7 +211,7 @@
     <div class="hero">
       <span class="hearts">💗💗💗</span>
       <h1>老公老婆<br>躲猫猫</h1>
-      <p class="subtitle">一个藏，一个找！抓到之后——<b>抱在腿上打屁股！</b>👋</p>
+      <p class="subtitle">一个藏，一个找！只有 <b>3 次机会</b>，抓到打屁股，抓不到——<b>换你挨打！</b>👋</p>
     </div>
     <p class="pick-title">👇 你想当谁？</p>
     <div class="role-grid">
@@ -226,9 +228,9 @@
     </div>
     <button class="big-btn" id="startBtn">开始躲猫猫 🎉</button>
     <div class="how">
-      <div><b>👆 点一点</b>点家具翻找，看看藏在哪儿</div>
-      <div><b>👂 听笑声</b>藏的人会忍不住“嘻嘻”出声</div>
-      <div><b>👋 打屁股</b>抓到后抱到腿上，啪啪啪！</div>
+      <div><b>👆 只有 3 下</b>点错 3 次就输，想清楚再点</div>
+      <div><b>👂 动静有真假</b>提示的地方不一定真藏在那儿，可能是声东击西</div>
+      <div><b>👋 输了挨打</b>抓不到，藏的人就把你抱到腿上打屁股</div>
     </div>
   </section>
 
@@ -251,9 +253,9 @@
     <div class="topbar">
       <button class="icon-btn" id="gameBack" aria-label="返回关卡">⬅️</button>
       <h2 id="levelTitle"></h2>
-      <span class="pill" id="timerPill">⏰ 45</span>
+      <span class="pill" id="chancePill">👆 机会×3</span>
     </div>
-    <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="chance-track"><div class="chance-fill" id="chanceFill"></div></div>
     <div class="speech">
       <div class="mini" id="gameSeeker"></div>
       <div class="bubble" id="speechBubble"></div>
@@ -271,17 +273,15 @@
       <div class="overlay" id="failOverlay">
         <div class="overlay-card">
           <div class="char" id="failChar"></div>
-          <h3>时间到啦！😜</h3>
+          <h3 id="failTitle">没抓到，输啦！😜</h3>
           <p id="failText"></p>
-          <button class="big-btn" id="retryBtn">再找一次 🔍</button>
-          <button class="big-btn ghost" id="failMapBtn">回关卡地图</button>
+          <button class="big-btn" id="toReverseSpankBtn">认罚！被打屁股 👋</button>
         </div>
       </div>
     </div>
     <div class="hud" style="margin-top:12px">
-      <span class="pill" id="attemptPill">🔍 已找 0 处</span>
-      <button class="pill" id="hintBtn" style="border:none;font-family:inherit">💡 提示 ×2</button>
-      <span class="pill" id="tempPill">🌡️ 冷热未知</span>
+      <span class="pill" id="attemptPill">👆 已点 0 / 3 下</span>
+      <span class="pill" id="hintPill">👂 动静：还没听见</span>
     </div>
   </section>
 
@@ -317,7 +317,7 @@
       <div class="result-stars" id="resultStars"></div>
       <p id="resultText" style="font-weight:700;color:var(--muted);margin:2px 0"></p>
       <div class="score-row">
-        <div><small>用时</small><span id="scoreTime"></span></div>
+        <div><small id="scoreLabel1">机会</small><span id="scoreTime"></span></div>
         <div><small>找错</small><span id="scoreWrong"></span></div>
         <div><small>得分</small><span id="scorePoints"></span></div>
       </div>
@@ -378,7 +378,7 @@ document.querySelectorAll("[data-char]").forEach(el=>{ el.innerHTML = charSVG(el
 
 /* ================= 关卡数据 ================= */
 const LEVELS = [
-  {name:"客厅大作战", emoji:"🛋️", bg:"bg-living", color:"linear-gradient(150deg,#ff8fab,#e63e73)", time:45,
+  {name:"客厅大作战", emoji:"🛋️", bg:"bg-living", color:"linear-gradient(150deg,#ff8fab,#e63e73)",
    deco:[["🖼️",4,4],["🪟",84,2],["💡",46,0]],
    spots:[
      {icon:"🛋️",label:"沙发后面",decoy:"🐱",msg:"只有猫主子在睡觉，别吵它！"},
@@ -388,7 +388,7 @@ const LEVELS = [
      {icon:"📚",label:"书架旁边",decoy:"📖",msg:"只有书，没有人。"},
      {icon:"🚪",label:"大门后面",decoy:"👟",msg:"只有一双拖鞋，鞋在人不在。"}
    ]},
-  {name:"厨房偷吃记", emoji:"🍳", bg:"bg-kitchen", color:"linear-gradient(150deg,#06d6a0,#0a9396)", time:50,
+  {name:"厨房偷吃记", emoji:"🍳", bg:"bg-kitchen", color:"linear-gradient(150deg,#06d6a0,#0a9396)",
    deco:[["🍎",3,3],["🥕",86,3],["🍰",45,0]],
    spots:[
      {icon:"🧊",label:"冰箱里面",decoy:"🍦",msg:"冰箱里只有冰淇淋……先吃一口？"},
@@ -400,7 +400,7 @@ const LEVELS = [
      {icon:"🧺",label:"洗衣篮里",decoy:"👕",msg:"一篮子衣服，还没洗呢。"},
      {icon:"🚪",label:"厨房门后",decoy:"🧹",msg:"门后只有扫帚，吓我一跳。"}
    ]},
-  {name:"卧室捉迷藏", emoji:"🛏️", bg:"bg-bedroom", color:"linear-gradient(150deg,#b892e8,#7b2cbf)", time:55,
+  {name:"卧室捉迷藏", emoji:"🛏️", bg:"bg-bedroom", color:"linear-gradient(150deg,#b892e8,#7b2cbf)",
    deco:[["🌙",4,3],["⭐",86,4],["🖼️",45,0]],
    spots:[
      {icon:"🗄️",label:"大衣柜里",decoy:"👗",msg:"衣柜里全是漂亮衣服。"},
@@ -412,7 +412,7 @@ const LEVELS = [
      {icon:"🧳",label:"行李箱里",decoy:"👒",msg:"行李箱里只有帽子。"},
      {icon:"🧥",label:"衣帽架后",decoy:"🎩",msg:"衣帽架上挂满了外套。"}
    ]},
-  {name:"花园派对", emoji:"🌻", bg:"bg-garden", color:"linear-gradient(150deg,#ffd166,#f77f00)", time:60,
+  {name:"花园派对", emoji:"🌻", bg:"bg-garden", color:"linear-gradient(150deg,#ffd166,#f77f00)",
    deco:[["☀️",4,2],["🦋",86,6],["☁️",44,0]],
    spots:[
      {icon:"🌳",label:"大树后面",decoy:"🐿️",msg:"树后窜出一只小松鼠！"},
@@ -425,7 +425,7 @@ const LEVELS = [
      {icon:"⛲",label:"喷泉后面",decoy:"🦆",msg:"喷泉里游着一只小鸭子。"},
      {icon:"🌻",label:"向日葵田",decoy:"🐝",msg:"向日葵里飞出一只小蜜蜂。"}
    ]},
-  {name:"超市大逃亡", emoji:"🛒", bg:"bg-market", color:"linear-gradient(150deg,#4cc9f0,#4361ee)", time:65,
+  {name:"超市大逃亡", emoji:"🛒", bg:"bg-market", color:"linear-gradient(150deg,#4cc9f0,#4361ee)",
    deco:[["🏷️",3,3],["🎈",87,3],["🛒",45,0]],
    spots:[
      {icon:"🛒",label:"购物车里",decoy:"🥦",msg:"购物车里只有西兰花。"},
@@ -438,7 +438,7 @@ const LEVELS = [
      {icon:"🚪",label:"仓库门后",decoy:"🧯",msg:"仓库门后只有灭火器。"},
      {icon:"🎈",label:"气球堆里",decoy:"🎉",msg:"气球堆里砰地爆了一个！"}
    ]},
-  {name:"海边度假", emoji:"🏖️", bg:"bg-beach", color:"linear-gradient(150deg,#ff7aa5,#ff9e00)", time:70,
+  {name:"海边度假", emoji:"🏖️", bg:"bg-beach", color:"linear-gradient(150deg,#ff7aa5,#ff9e00)",
    deco:[["☀️",4,2],["🕊️",85,4],["⛵",45,0]],
    spots:[
      {icon:"⛱️",label:"遮阳伞下",decoy:"🧴",msg:"伞下只有防晒霜。"},
@@ -466,11 +466,13 @@ const state = {
   role:"husband",           // 玩家当谁
   unlocked:1,
   stars:{},                 // levelIndex -> 1..3
-  level:0, hideIndex:0, wrong:0, hints:2, timeLeft:0, timeTotal:0,
-  timerId:null, giggleId:null, moved:false, searched:new Set(),
-  spank:0, spankTarget:12, lastSpankAt:0, combo:0, sound:true
+  level:0, hideIndex:0, wrong:0, attemptsLeft:3, hintIndex:-1, over:false,
+  hintReplayId:null, hintTimeoutId:null, endTimeoutId:null, searched:new Set(),
+  spank:0, spankTarget:12, lastSpankAt:0, combo:0, sound:true,
+  spankMode:"win", currentLines:[]
 };
-const seekerName = () => state.role==="husband" ? "老公" : "老婆";
+const nameOf = t => t==="husband" ? "老公" : "老婆";
+const seekerName = () => nameOf(state.role);
 const hiderName  = () => state.role==="husband" ? "老婆" : "老公";
 const hiderType  = () => state.role==="husband" ? "wife" : "husband";
 const pronoun    = () => state.role==="husband" ? "她" : "他";
@@ -558,7 +560,7 @@ $("mapBack").addEventListener("click",()=>show("screen-home"));
 function renderMap(){
   $("mapSeeker").innerHTML=charSVG(state.role);
   $("mapRoleText").textContent=`你是${seekerName()}，去抓${hiderName()}！`;
-  $("mapRoleSub").textContent=`抓到${pronoun()}，就抱到腿上打屁股 👋`;
+  $("mapRoleSub").textContent=`只有 3 次机会！抓到${pronoun()}打屁股，抓不到换你挨打 👋`;
   const total=Object.values(state.stars).reduce((a,b)=>a+b,0);
   $("totalStars").textContent=`⭐ ${total} / ${LEVELS.length*3}`;
   const grid=$("levelGrid"); grid.innerHTML="";
@@ -572,7 +574,7 @@ function renderMap(){
       <span class="stars">${"⭐".repeat(st)}${"☆".repeat(3-st)}</span>
       <span class="scene-emoji">${lv.emoji}</span>
       <h3>${lv.name}</h3>
-      <p>${lv.spots.length} 个藏身处 · ${lv.time} 秒</p>
+      <p>${lv.spots.length} 个藏身处 · 只有 3 次机会</p>
       <span class="lv-tag">第 ${i+1} 关</span>
       ${locked?'<span class="lock">🔒</span>':""}`;
     btn.addEventListener("click",()=>{
@@ -588,14 +590,15 @@ function startLevel(i){
   const lv=LEVELS[i];
   state.level=i;
   state.hideIndex=Math.floor(Math.random()*lv.spots.length);
-  state.wrong=0; state.hints=2; state.moved=false; state.searched=new Set();
-  state.timeTotal=lv.time; state.timeLeft=lv.time;
+  state.wrong=0; state.attemptsLeft=3; state.hintIndex=-1; state.over=false;
+  state.searched=new Set();
+  stopTimers();
   $("levelTitle").textContent=`${lv.emoji} ${lv.name}`;
   $("gameSeeker").innerHTML=charSVG(state.role);
   $("foundOverlay").classList.remove("show");
   $("failOverlay").classList.remove("show");
-  say(`${hiderName()}～你藏哪儿啦？被我抓到可是要打屁股的哦！👋`);
-  $("tempPill").textContent="🌡️ 冷热未知";
+  say(`${hiderName()}藏好啦！你只有 3 次机会，点错 3 下就输，输了要被${hiderName()}打屁股哦！👋`);
+  $("hintPill").textContent="👂 动静：还没听见";
   updateHUD();
 
   const stage=$("stage");
@@ -613,101 +616,95 @@ function startLevel(i){
     b.className="spot"; b.dataset.idx=idx;
     b.style.left=pos[idx][0]+"%"; b.style.top=pos[idx][1]+"%";
     b.setAttribute("aria-label","翻找"+spot.label);
-    b.innerHTML=`<span class="giggle">嘻嘻…🤭</span><span class="obj">${spot.icon}</span><span class="x">✕</span><br><span class="label">${spot.label}</span>`;
+    b.innerHTML=`<span class="giggle">👂 有动静？</span><span class="obj">${spot.icon}</span><span class="x">✕</span><br><span class="label">${spot.label}</span>`;
     b.addEventListener("click",()=>searchSpot(idx,b));
     layer.appendChild(b);
   });
 
   show("screen-game");
-  clearInterval(state.timerId); clearInterval(state.giggleId);
-  state.timerId=setInterval(tick,1000);
-  const giggleEvery = i<2?3400 : i<4?4800 : 6200;
-  state.giggleId=setInterval(giggleTell,giggleEvery);
-  setTimeout(giggleTell,1600);
+  state.hintReplayId=setInterval(replayHint,4200);
+  scheduleHint(1000);
 }
 function say(text){ $("speechBubble").textContent=text; }
 function updateHUD(){
-  $("timerPill").textContent=`⏰ ${Math.max(0,state.timeLeft)}`;
-  $("timerPill").classList.toggle("warn",state.timeLeft<=10);
-  $("timerFill").style.width=(Math.max(0,state.timeLeft)/state.timeTotal*100)+"%";
-  $("attemptPill").textContent=`🔍 已找 ${state.searched.size} 处`;
-  $("hintBtn").textContent=`💡 提示 ×${state.hints}`;
+  $("chancePill").textContent=`👆 机会×${Math.max(0,state.attemptsLeft)}`;
+  $("chancePill").classList.toggle("warn",state.attemptsLeft===1&&!state.over);
+  $("chanceFill").style.width=(Math.max(0,state.attemptsLeft)/3*100)+"%";
+  $("attemptPill").textContent=`👆 已点 ${state.searched.size} / 3 下`;
 }
-function tick(){
-  state.timeLeft--; updateHUD();
-  if(state.timeLeft<=5&&state.timeLeft>0) beep(1000,.08,"sine",.1);
-  if(state.timeLeft<=0) failLevel();
+function clearHintMark(){
+  document.querySelectorAll(".spot.hinted").forEach(el=>el.classList.remove("hinted"));
+  state.hintIndex=-1;
 }
-function giggleTell(){
-  const el=document.querySelector(`.spot[data-idx="${state.hideIndex}"]`);
+function scheduleHint(delay){
+  clearTimeout(state.hintTimeoutId);
+  state.hintTimeoutId=setTimeout(giveHint,delay);
+}
+/* 随机动静提示：提示的地方不一定真藏在那里，可能是声东击西 */
+function giveHint(){
+  if(state.over) return;
+  const lv=LEVELS[state.level];
+  const open=lv.spots.map((_,j)=>j).filter(j=>!state.searched.has(j));
+  if(!open.length) return;
+  const others=open.filter(j=>j!==state.hideIndex);
+  let idx;
+  /* 越往后的关卡，动静越不可靠 */
+  if(!others.length || Math.random()<(0.42-state.level*0.03)) idx=state.hideIndex;
+  else idx=others[Math.floor(Math.random()*others.length)];
+  clearHintMark();
+  state.hintIndex=idx;
+  const el=document.querySelector(`.spot[data-idx="${idx}"]`);
+  if(el){
+    el.classList.add("hinted","giggling");
+    setTimeout(()=>el.classList.remove("giggling"),950);
+  }
+  sfx.giggle();
+  $("hintPill").textContent=`👂 动静：${lv.spots[idx].label}？真假未知`;
+  say(`👂「嘻嘻…」「${lv.spots[idx].label}」好像有动静！真藏那儿，还是${hiderName()}声东击西？`);
+}
+function replayHint(){
+  if(state.over||state.hintIndex<0) return;
+  const el=document.querySelector(`.spot[data-idx="${state.hintIndex}"]`);
   if(!el||el.classList.contains("searched")) return;
   el.classList.add("giggling"); sfx.giggle();
   setTimeout(()=>el.classList.remove("giggling"),950);
 }
-function tempHint(idx){
-  const pos=POSITIONS[LEVELS[state.level].spots.length];
-  const dx=pos[idx][0]-pos[state.hideIndex][0], dy=pos[idx][1]-pos[state.hideIndex][1];
-  const dist=Math.hypot(dx,dy);
-  if(dist<38) return ["🔥 烫烫烫！","好烫好烫！就在附近！🔥"];
-  if(dist<62) return ["♨️ 热乎乎","热乎乎的，离得不远了！"];
-  if(dist<85) return ["🌤️ 温温的","温温的，还要再靠近点。"];
-  return ["🧊 凉凉的","凉凉的……离得有点远哦。"];
-}
 function searchSpot(idx,el){
-  if(state.searched.has(idx)) return;
+  if(state.over||state.searched.has(idx)) return;
   const lv=LEVELS[state.level], spot=lv.spots[idx];
-  if(idx===state.hideIndex){ foundHider(el); return; }
-  state.searched.add(idx); state.wrong++;
+  if(idx===state.hideIndex){
+    state.over=true; clearHintMark(); updateHUD(); foundHider(el); return;
+  }
+  state.searched.add(idx); state.wrong++; state.attemptsLeft--;
+  clearHintMark();
   el.classList.add("searched","shaking");
   el.querySelector(".obj").textContent=spot.decoy;
   sfx.wrong();
-  state.timeLeft=Math.max(1,state.timeLeft-3);
-  const [temp,tempSay]=tempHint(idx);
-  $("tempPill").textContent=temp;
-  say(`${spot.msg} ${tempSay}（-3秒）`);
   updateHUD();
   setTimeout(()=>el.classList.remove("shaking"),500);
-  /* 后面的关卡：找错4次，藏的人会换地方 */
-  if(state.level>=3 && !state.moved && state.wrong>=4){
-    state.moved=true;
-    const candidates=lv.spots.map((_,j)=>j).filter(j=>j!==state.hideIndex&&!state.searched.has(j));
-    if(candidates.length){
-      state.hideIndex=candidates[Math.floor(Math.random()*candidates.length)];
-      document.querySelectorAll(".spot.searched").forEach(s=>{
-        s.classList.remove("searched");
-        s.querySelector(".obj").textContent=lv.spots[+s.dataset.idx].icon;
-      });
-      state.searched.clear();
-      state.timeLeft+=10;
-      say(`👣 脚步声！${hiderName()}换地方藏啦，刚才找过的地方也要重新看！（+10秒）`);
-      $("tempPill").textContent="🌡️ 冷热未知";
-      updateHUD();
-    }
+  if(state.attemptsLeft<=0){
+    state.over=true;
+    $("hintPill").textContent="👂 动静：没机会啦";
+    say(`${spot.msg} 3 下都点错啦，你输啦！😜`);
+    state.endTimeoutId=setTimeout(failLevel,1000);
+  }else{
+    say(`${spot.msg} 点错啦，还剩 ${state.attemptsLeft} 次机会，听听新的动静……`);
+    $("hintPill").textContent="👂 动静：正在听……";
+    scheduleHint(1100);
   }
 }
-$("hintBtn").addEventListener("click",()=>{
-  if(state.hints<=0){ say("提示用完啦，靠耳朵听笑声吧！👂"); sfx.wrong(); return; }
-  const lv=LEVELS[state.level];
-  const wrongSpots=lv.spots.map((_,j)=>j).filter(j=>j!==state.hideIndex&&!state.searched.has(j)
-    &&!document.querySelector(`.spot[data-idx="${j}"]`).classList.contains("eliminated"));
-  if(!wrongSpots.length){ say("就剩没几个地方啦，加油！"); return; }
-  state.hints--;
-  const kill=wrongSpots[Math.floor(Math.random()*wrongSpots.length)];
-  document.querySelector(`.spot[data-idx="${kill}"]`).classList.add("eliminated");
-  const pos=POSITIONS[lv.spots.length][state.hideIndex];
-  const side=pos[0]<40?"左边":pos[0]>60?"右边":"中间";
-  const row=pos[1]<40?"上面":pos[1]>65?"下面":"中间";
-  say(`💡 笑声好像从${side}${row}传来的……「${lv.spots[kill].label}」肯定没有人！`);
-  sfx.pop(); updateHUD();
-});
-function stopTimers(){ clearInterval(state.timerId); clearInterval(state.giggleId); }
+function stopTimers(){
+  clearInterval(state.hintReplayId);
+  clearTimeout(state.hintTimeoutId);
+  clearTimeout(state.endTimeoutId);
+}
 function foundHider(el){
   stopTimers(); sfx.found();
   el.querySelector(".obj").textContent="🎉";
   $("foundChar").innerHTML=charSVG(hiderType());
   $("foundTitle").textContent=`抓到${hiderName()}啦！🎉`;
   $("foundText").textContent=`「哎呀，被发现了！」${hiderName()}捂着屁股想跑——跑不掉啦！`;
-  setTimeout(()=>{
+  state.endTimeoutId=setTimeout(()=>{
     $("foundOverlay").classList.add("show");
     burstHearts($("stage"),18);
   },450);
@@ -715,29 +712,33 @@ function foundHider(el){
 function failLevel(){
   stopTimers(); sfx.fail();
   $("failChar").innerHTML=charSVG(hiderType());
-  $("failText").textContent=`${hiderName()}从「${LEVELS[state.level].spots[state.hideIndex].label}」探出头：「嘻嘻，你找不到我～」`;
+  $("failTitle").textContent="没抓到，输啦！😜";
+  $("failText").textContent=`${hiderName()}从「${LEVELS[state.level].spots[state.hideIndex].label}」跳出来：「嘻嘻，3 下都没抓到我！过来趴我腿上，打屁股！」`;
+  $("toReverseSpankBtn").textContent=`认罚！被${hiderName()}打屁股 👋`;
   $("failOverlay").classList.add("show");
 }
 $("gameBack").addEventListener("click",()=>{ stopTimers(); renderMap(); show("screen-map"); });
-$("retryBtn").addEventListener("click",()=>startLevel(state.level));
-$("failMapBtn").addEventListener("click",()=>{ renderMap(); show("screen-map"); });
+$("toReverseSpankBtn").addEventListener("click",()=>startSpank("lose"));
 
 /* ================= 打屁股 ================= */
-function spankSVG(){
-  const seekerIsHusband = state.role==="husband";
-  const seekerShirt = seekerIsHusband ? "#4cc9f0" : "#ff5d8f";
-  const seekerPants = seekerIsHusband ? "#4361ee" : "#ff8fab";
-  const seekerHair  = seekerIsHusband ? "#2b2b3a" : "#7a4a2b";
-  const hiderCloth  = seekerIsHusband ? "#ff5d8f" : "#4361ee";   // 屁股上的裙子/裤子
-  const hiderTop    = seekerIsHusband ? "#ff8fab" : "#4cc9f0";
-  const hiderHair   = seekerIsHusband ? "#7a4a2b" : "#2b2b3a";
-  const glasses = seekerIsHusband
+function spankSVG(mode){
+  /* win：找的人打藏的人；lose：藏的人反过来打找的人 */
+  const spankerType = mode==="lose" ? hiderType() : state.role;
+  const victimType  = mode==="lose" ? state.role : hiderType();
+  const spankerIsHusband = spankerType==="husband";
+  const spankerShirt = spankerIsHusband ? "#4cc9f0" : "#ff5d8f";
+  const spankerPants = spankerIsHusband ? "#4361ee" : "#ff8fab";
+  const spankerHair  = spankerIsHusband ? "#2b2b3a" : "#7a4a2b";
+  const victimCloth  = spankerIsHusband ? "#ff5d8f" : "#4361ee";   // 屁股上的裙子/裤子
+  const victimTop    = spankerIsHusband ? "#ff8fab" : "#4cc9f0";
+  const victimHair   = spankerIsHusband ? "#7a4a2b" : "#2b2b3a";
+  const glasses = spankerIsHusband
     ? `<g fill="none" stroke="#40263a" stroke-width="3.5"><rect x="128" y="66" width="26" height="21" rx="7"/><rect x="160" y="66" width="26" height="21" rx="7"/><path d="M154 74 L160 74"/></g>` : "";
-  const bow = seekerIsHusband
+  const bow = spankerIsHusband
     ? `<g transform="translate(88 128)"><circle r="6" fill="#ffd166"/><ellipse cx="-11" cy="0" rx="11" ry="7" fill="#ff5d8f" transform="rotate(-25)"/><ellipse cx="11" cy="0" rx="11" ry="7" fill="#ff5d8f" transform="rotate(25)"/></g>` : "";
-  const longHair = seekerIsHusband ? "" :
-    `<ellipse cx="157" cy="86" rx="42" ry="50" fill="${seekerHair}"/>`;
-  return `<svg viewBox="0 0 400 300" role="img" aria-label="${seekerName()}把${hiderName()}抱在腿上打屁股">
+  const longHair = spankerIsHusband ? "" :
+    `<ellipse cx="157" cy="86" rx="42" ry="50" fill="${spankerHair}"/>`;
+  return `<svg viewBox="0 0 400 300" role="img" aria-label="${nameOf(spankerType)}把${nameOf(victimType)}抱在腿上打屁股">
     <!-- 沙发 -->
     <rect x="52" y="118" width="270" height="118" rx="34" fill="#c77dff"/>
     <rect x="52" y="196" width="270" height="40" rx="20" fill="#9d4edd"/>
@@ -746,13 +747,13 @@ function spankSVG(){
     <rect x="282" y="238" width="18" height="26" rx="6" fill="#7b2cbf"/>
     <!-- 找的人：坐着 -->
     ${longHair}
-    <path d="M132 196 L252 196 L252 220 L132 220Z" fill="${seekerPants}"/>          <!-- 大腿 -->
-    <rect x="228" y="212" width="26" height="58" rx="11" fill="${seekerPants}"/>   <!-- 小腿 -->
+    <path d="M132 196 L252 196 L252 220 L132 220Z" fill="${spankerPants}"/>          <!-- 大腿 -->
+    <rect x="228" y="212" width="26" height="58" rx="11" fill="${spankerPants}"/>   <!-- 小腿 -->
     <ellipse cx="246" cy="274" rx="20" ry="8" fill="#40263a"/>
-    <path d="M126 118 Q126 106 140 106 L176 106 Q190 106 190 118 L188 200 L128 200Z" fill="${seekerShirt}"/>
+    <path d="M126 118 Q126 106 140 106 L176 106 Q190 106 190 118 L188 200 L128 200Z" fill="${spankerShirt}"/>
     <path d="M132 126 Q108 150 116 182" stroke="#ffd9c0" stroke-width="17" fill="none" stroke-linecap="round"/>
     <circle cx="157" cy="72" r="40" fill="#ffe3cf"/>
-    <path d="M117 68 Q114 26 157 26 Q200 26 197 68 Q188 40 157 40 Q126 40 117 68Z" fill="${seekerHair}"/>
+    <path d="M117 68 Q114 26 157 26 Q200 26 197 68 Q188 40 157 40 Q126 40 117 68Z" fill="${spankerHair}"/>
     ${glasses}
     <circle cx="141" cy="76" r="4" fill="#40263a"/><circle cx="173" cy="76" r="4" fill="#40263a"/>
     <ellipse cx="128" cy="92" rx="8" ry="5" fill="#ffb3c6"/><ellipse cx="186" cy="92" rx="8" ry="5" fill="#ffb3c6"/>
@@ -764,17 +765,17 @@ function spankSVG(){
       <ellipse cx="360" cy="124" rx="13" ry="8" fill="#e63e73" transform="rotate(-38 360 124)"/>
       <ellipse cx="356" cy="164" rx="13" ry="8" fill="#e63e73" transform="rotate(-24 356 164)"/>
     </g>
-    <path d="M118 150 Q190 128 258 140 L262 176 Q186 192 122 178Z" fill="${hiderTop}"/>
+    <path d="M118 150 Q190 128 258 140 L262 176 Q186 192 122 178Z" fill="${victimTop}"/>
     <path d="M128 168 Q112 196 122 218" stroke="#ffd9c0" stroke-width="15" fill="none" stroke-linecap="round"/>
     <g id="buttGroup">
-      <ellipse cx="272" cy="152" rx="42" ry="36" fill="${hiderCloth}"/>
+      <ellipse cx="272" cy="152" rx="42" ry="36" fill="${victimCloth}"/>
       <path d="M272 120 Q266 152 272 184" stroke="rgba(64,38,58,.28)" stroke-width="4" fill="none"/>
       <ellipse cx="252" cy="140" rx="13" ry="9" fill="rgba(255,255,255,.35)"/>
     </g>
     <g id="hiderHead">
-      <ellipse cx="92" cy="158" rx="34" ry="38" fill="${hiderHair}"/>
+      <ellipse cx="92" cy="158" rx="34" ry="38" fill="${victimHair}"/>
       <circle cx="96" cy="160" r="30" fill="#ffe3cf"/>
-      <path d="M66 156 Q64 122 96 122 Q128 122 126 156 Q116 134 96 134 Q76 134 66 156Z" fill="${hiderHair}"/>
+      <path d="M66 156 Q64 122 96 122 Q128 122 126 156 Q116 134 96 134 Q76 134 66 156Z" fill="${victimHair}"/>
       ${bow}
       <path d="M80 162 Q86 156 92 162 M102 162 Q108 156 114 162" stroke="#40263a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
       <ellipse cx="74" cy="174" rx="8" ry="5" fill="#ffb3c6"/><ellipse cx="118" cy="174" rx="8" ry="5" fill="#ffb3c6"/>
@@ -791,27 +792,49 @@ function spankSVG(){
     <text x="356" y="238" font-size="28">✨</text>
   </svg>`;
 }
-const SPANK_LINES = [
-  "哎呀！被抓到啦，不要打屁股嘛～🥺",
-  "啪！——「啊！轻一点啦！」",
-  "嘻嘻，好痒好痒！🤭",
-  "我错啦我错啦，下次还敢藏！😜",
-  "哎哟哎哟，屁股要开花啦！🌸",
-  "讨厌啦～打得人家心砰砰跳💗",
-  "求饶求饶！放我下来嘛～",
-  "哼，打吧打吧，我不怕！😤",
-  "啊！这一巴掌好响！",
-  "快打完了吧？屁股都热乎乎的了🔥",
-  "最后一几下啦，忍住忍住……",
-  "打完啦！屁股红红的，好害羞🙈"
-];
-function startSpank(){
+function spankLines(){
+  if(state.spankMode!=="lose") return [
+    "哎呀！被抓到啦，不要打屁股嘛～🥺",
+    "啪！——「啊！轻一点啦！」",
+    "嘻嘻，好痒好痒！🤭",
+    "我错啦我错啦，下次还敢藏！😜",
+    "哎哟哎哟，屁股要开花啦！🌸",
+    "讨厌啦～打得人家心砰砰跳💗",
+    "求饶求饶！放我下来嘛～",
+    "哼，打吧打吧，我不怕！😤",
+    "啊！这一巴掌好响！",
+    "快打完了吧？屁股都热乎乎的了🔥",
+    "最后一几下啦，忍住忍住……",
+    "打完啦！屁股红红的，好害羞🙈"
+  ];
+  const spanker=hiderName(), victim=seekerName();
+  return [
+    `哎哟！${spanker}轻点，我认输还不行吗🥺`,
+    `啪！——「啊！3 下都没抓到${spanker}，该打！」`,
+    "嘻嘻，好痒……不对，好疼好疼！🤭",
+    `我错啦我错啦，下次一定抓到${spanker}！😭`,
+    "哎哟哎哟，屁股要开花啦！🌸",
+    `讨厌啦～${spanker}打得人家心砰砰跳💗`,
+    "求饶求饶！放我下来嘛～",
+    "哼，打吧打吧，我不怕！😤",
+    "啊！这一巴掌好响！",
+    "快打完了吧？屁股都热乎乎的了🔥",
+    "最后一几下啦，忍住忍住……",
+    `打完啦！${victim}的屁股红红的，好害羞🙈`
+  ];
+}
+function startSpank(mode){
+  state.spankMode=mode;
   state.spank=0; state.combo=0; state.lastSpankAt=0;
   state.spankTarget=10+state.level*2;
-  $("spankTitle").textContent=`抓到${hiderName()}啦！`;
-  $("spankHiderMini").innerHTML=charSVG(hiderType());
-  $("spankSvg").innerHTML=spankSVG();
-  $("spankBubble").textContent=SPANK_LINES[0];
+  state.currentLines=spankLines();
+  const victimType = mode==="lose" ? state.role : hiderType();
+  $("spankTitle").textContent = mode==="lose"
+    ? `${hiderName()}打屁股啦！`
+    : `抓到${hiderName()}啦！`;
+  $("spankHiderMini").innerHTML=charSVG(victimType);
+  $("spankSvg").innerHTML=spankSVG(mode);
+  $("spankBubble").textContent=state.currentLines[0];
   $("heartCount").textContent="0";
   updateSpankMeter();
   show("screen-spank");
@@ -840,11 +863,11 @@ function doSpank(){
   burst.classList.remove("go"); void burst.offsetWidth; burst.classList.add("go");
   burstHearts($("spankStage"),state.combo>=4?8:4,["💗","💖","✨"]);
   $("heartCount").textContent=state.spank;
-  const lineIdx=Math.min(SPANK_LINES.length-1,
-    Math.floor(state.spank/state.spankTarget*(SPANK_LINES.length-1))+ (state.spank>0?0:0));
+  const lineIdx=Math.min(state.currentLines.length-1,
+    Math.floor(state.spank/state.spankTarget*(state.currentLines.length-1))+ (state.spank>0?0:0));
   $("spankBubble").textContent = state.spank>=state.spankTarget
-    ? SPANK_LINES[SPANK_LINES.length-1]
-    : SPANK_LINES[Math.max(1,lineIdx)];
+    ? state.currentLines[state.currentLines.length-1]
+    : state.currentLines[Math.max(1,lineIdx)];
   if(state.combo===4) $("spankBubble").textContent="哇！连击！手速好快呀！🔥🔥";
   updateSpankMeter();
   if(state.spank>=state.spankTarget){
@@ -853,7 +876,7 @@ function doSpank(){
     setTimeout(showResult,1100);
   }
 }
-$("toSpankBtn").addEventListener("click",startSpank);
+$("toSpankBtn").addEventListener("click",()=>startSpank("win"));
 $("spankBtn").addEventListener("click",doSpank);
 $("buttTap").addEventListener("click",doSpank);
 
@@ -861,24 +884,30 @@ $("buttTap").addEventListener("click",doSpank);
 function showResult(){
   if($("screen-result").classList.contains("active")) return;
   const lv=LEVELS[state.level];
-  const used=lv.time-state.timeLeft;
-  const stars = state.wrong<=1 ? 3 : state.wrong<=3 ? 2 : 1;
-  const points = Math.max(100, 1000 - state.wrong*90 + state.timeLeft*12 + state.spank*15);
-  state.stars[state.level]=Math.max(state.stars[state.level]||0,stars);
-  if(state.level+1<LEVELS.length) state.unlocked=Math.max(state.unlocked,state.level+2);
-  const allDone = state.level===LEVELS.length-1;
-  $("resultChar").innerHTML=charSVG(hiderType());
-  $("resultTitle").textContent = allDone ? "全部通关啦！🏆" : `${lv.name} 过关！`;
+  const lose = state.spankMode==="lose";
+  const stars = lose ? 0 : state.wrong===0 ? 3 : state.wrong===1 ? 2 : 1;
+  const points = lose ? 0 : 500 + state.attemptsLeft*150 + state.spank*10;
+  if(!lose){
+    state.stars[state.level]=Math.max(state.stars[state.level]||0,stars);
+    if(state.level+1<LEVELS.length) state.unlocked=Math.max(state.unlocked,state.level+2);
+  }
+  const allDone = !lose && state.level===LEVELS.length-1;
+  $("resultChar").innerHTML=charSVG(lose ? state.role : hiderType());
+  $("resultTitle").textContent = lose ? "挨打完毕！🙈" : allDone ? "全部通关啦！🏆" : `${lv.name} 过关！`;
   $("resultStars").innerHTML=[1,2,3].map(i=>`<span class="${i<=stars?"":"off"}">⭐</span>`).join("");
-  $("resultText").textContent = allDone
-    ? `${hiderName()}的屁股被打得红红的，抱着${seekerName()}撒娇：「下次换我找你！」💗`
-    : `${hiderName()}揉着屁股说：「哼，下一关我藏得更隐蔽！」`;
-  $("scoreTime").textContent=used+" 秒";
+  $("resultText").textContent = lose
+    ? `${seekerName()}揉着屁股：「${hiderName()}原来藏在「${lv.spots[state.hideIndex].label}」，我怎么就没点那儿呢……」`
+    : allDone
+      ? `${hiderName()}的屁股被打得红红的，抱着${seekerName()}撒娇：「下次换我找你！」💗`
+      : `${hiderName()}揉着屁股说：「哼，下一关我藏得更隐蔽，3 下抓不到我，就换你挨打！」`;
+  $("scoreLabel1").textContent = lose ? "机会" : "抓到用掉";
+  $("scoreTime").textContent = lose ? "3 下用完" : `第 ${state.wrong+1} 下`;
   $("scoreWrong").textContent=state.wrong+" 次";
   $("scorePoints").textContent=points+" 分";
-  $("nextBtn").style.display = allDone ? "none" : "block";
+  $("nextBtn").style.display = (lose||allDone) ? "none" : "block";
+  $("replayBtn").textContent = lose ? "不服！再挑战这一关 🔁" : "再玩这一关 🔁";
   show("screen-result");
-  sfx.win();
+  if(lose) sfx.fail(); else sfx.win();
 }
 $("nextBtn").addEventListener("click",()=>startLevel(Math.min(LEVELS.length-1,state.level+1)));
 $("replayBtn").addEventListener("click",()=>startLevel(state.level));
