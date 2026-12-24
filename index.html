@@ -229,7 +229,7 @@
     <button class="big-btn" id="startBtn">开始躲猫猫 🎉</button>
     <div class="how">
       <div><b>👆 只有 3 下</b>点错 3 次就输，想清楚再点</div>
-      <div><b>👂 动静有真假</b>提示的地方不一定真藏在那儿，可能是声东击西</div>
+      <div><b>👂 动静多半是假的</b>10 次提示里约 9 次是假的，别一听见动静就点</div>
       <div><b>👋 输了挨打</b>抓不到，藏的人就把你抱到腿上打屁股</div>
     </div>
   </section>
@@ -640,7 +640,7 @@ function scheduleHint(delay){
   clearTimeout(state.hintTimeoutId);
   state.hintTimeoutId=setTimeout(giveHint,delay);
 }
-/* 随机动静提示：提示的地方不一定真藏在那里，可能是声东击西 */
+/* 随机动静提示：10% 真、90% 假，真假提示样式/文字/动画完全一致，看不出来 */
 function giveHint(){
   if(state.over) return;
   const lv=LEVELS[state.level];
@@ -648,8 +648,8 @@ function giveHint(){
   if(!open.length) return;
   const others=open.filter(j=>j!==state.hideIndex);
   let idx;
-  /* 越往后的关卡，动静越不可靠 */
-  if(!others.length || Math.random()<(0.42-state.level*0.03)) idx=state.hideIndex;
+  /* 定版概率：所有关卡一样，每次提示只有 10% 是真的、90% 是假的（10 次约 9 次假） */
+  if(!others.length || Math.random()<0.10) idx=state.hideIndex;
   else idx=others[Math.floor(Math.random()*others.length)];
   clearHintMark();
   state.hintIndex=idx;
@@ -660,7 +660,7 @@ function giveHint(){
   }
   sfx.giggle();
   $("hintPill").textContent=`👂 动静：${lv.spots[idx].label}？真假未知`;
-  say(`👂「嘻嘻…」「${lv.spots[idx].label}」好像有动静！真藏那儿，还是${hiderName()}声东击西？`);
+  say(`👂「嘻嘻…」「${lv.spots[idx].label}」好像有动静！小心，10 次动静约 9 次是${hiderName()}声东击西！`);
 }
 function replayHint(){
   if(state.over||state.hintIndex<0) return;
